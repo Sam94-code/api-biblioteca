@@ -1,0 +1,21 @@
+openapi: 3.0.3
+info:
+  title: API Biblioteca
+  description: API REST de una biblioteca conectada a Supabase.
+  version: 1.0.0
+servers:
+  - url: /api
+paths:
+  /health:
+    get:
+      summary: Verifica que la API responde
+      responses:
+        '200':
+          description: API funcionando
+  /categorias:
+    get:
+      summary: Lista las categorías
+      responses:
+        '200':
+          description: Lista de categorías
+# TODO (pareja): documenten aquí cada endpoint nuevo (libros, autores, socios, prestamos)
