@@ -19,3 +19,147 @@ paths:
         '200':
           description: Lista de categorías
 # TODO (pareja): documenten aquí cada endpoint nuevo (libros, autores, socios, prestamos)
+#ENDPOINTS DE SAMANTHA: Autores, Socios y Libros
+  /autores:
+    get:
+      summary: Lista todos los autores
+      responses:
+        '200':
+          description: Lista de autores
+  /socios:
+    get:
+      summary: Lista todos los socios
+      responses:
+        '200':
+          description: Lista de socios
+  /libros:
+    get:
+      summary: Lista los libros (con filtro opcional por categoría)
+      parameters:
+        - in: query
+          name: categoria_id
+          schema:
+            type: integer
+          required: false
+          description: ID de la categoría para filtrar libros
+      responses:
+        '200':
+          description: Lista de libros
+    post:
+      summary: Crea un nuevo libro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - titulo
+                - isbn
+                - categoria_id
+                - autor_id
+              properties:
+                titulo:
+                  type: string
+                  example: El Principito
+                isbn:
+                  type: string
+                  example: '9780156012195'
+                anio_publicacion:
+                  type: integer
+                  example: 1943
+                ejemplares_disponibles:
+                  type: integer
+                  example: 4
+                categoria_id:
+                  type: integer
+                  example: 1
+                autor_id:
+                  type: integer
+                  example: 1
+      responses:
+        '201':
+          description: Libro creado exitosamente
+        '400':
+          description: Faltan datos obligatorios o ID inválido
+        '409':
+          description: Ya existe un libro con ese ISBN
+  /libros/{id}:
+    get:
+      summary: Obtiene un libro por su ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID del libro
+      responses:
+        '200':
+          description: Detalle del libro
+        '404':
+          description: Libro no encontrado
+    put:
+      summary: Actualiza un libro existente
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID del libro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - titulo
+                - isbn
+                - categoria_id
+                - autor_id
+              properties:
+                titulo:
+                  type: string
+                  example: Clean Code (Edición Actualizada)
+                isbn:
+                  type: string
+                  example: '9780132350884'
+                anio_publicacion:
+                  type: integer
+                  example: 2008
+                ejemplares_disponibles:
+                  type: integer
+                  example: 5
+                categoria_id:
+                  type: integer
+                  example: 1
+                autor_id:
+                  type: integer
+                  example: 1
+      responses:
+        '200':
+          description: Libro actualizado exitosamente
+        '400':
+          description: Faltan datos obligatorios
+        '404':
+          description: Libro no encontrado
+        '409':
+          description: Ya existe otro libro con ese ISBN
+    delete:
+      summary: Elimina un libro por su ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID del libro
+      responses:
+        '200':
+          description: Libro eliminado exitosamente
+        '404':
+          description: Libro no encontrado
+        '409':
+          description: No se puede eliminar porque tiene préstamos asociados
