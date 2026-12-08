@@ -18,8 +18,7 @@ paths:
       responses:
         '200':
           description: Lista de categorías
-# TODO (pareja): documenten aquí cada endpoint nuevo (libros, autores, socios, prestamos)
-#ENDPOINTS DE SAMANTHA: Autores, Socios y Libros
+  # ENDPOINTS DE SAMANTHA: Autores, Socios y Libros
   /autores:
     get:
       summary: Lista todos los autores
@@ -163,3 +162,54 @@ paths:
           description: Libro no encontrado
         '409':
           description: No se puede eliminar porque tiene préstamos asociados
+  # ENDPOINTS DE NAZARETH: Préstamos
+  /prestamos:
+    get:
+      summary: Lista todos los préstamos
+      responses:
+        '200':
+          description: Lista de préstamos
+    post:
+      summary: Registra un nuevo préstamo y descuenta un ejemplar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - libro_id
+                - socio_id
+              properties:
+                libro_id:
+                  type: integer
+                  example: 1
+                socio_id:
+                  type: integer
+                  example: 1
+      responses:
+        '201':
+          description: Préstamo registrado correctamente
+        '400':
+          description: Faltan datos obligatorios
+        '404':
+          description: Libro o socio no encontrado
+        '409':
+          description: No hay ejemplares disponibles
+  /prestamos/{id}/devolver:
+    put:
+      summary: Marca un préstamo como devuelto y suma un ejemplar al stock
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID del préstamo
+      responses:
+        '200':
+          description: Préstamo devuelto correctamente
+        '404':
+          description: Préstamo no encontrado
+        '409':
+          description: Este préstamo ya fue devuelto

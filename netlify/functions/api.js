@@ -176,6 +176,119 @@ router.delete('/libros/:id', async (req, res) => {
   res.json({ mensaje: 'Libro eliminado correctamente', libro: data });
 });
 
+// ENDPOINTS DE NAZARETH: Préstamos
+
+// 1. Listar todos los préstamos
+router.get('/prestamos', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Faltan SUPABASE_URL y SUPABASE_SECRET_KEY' });
+
+  const { data, error } = await supabase
+    .from('prestamos')
+    .select('*, libros(titulo, isbn), socios(nombre, correo)')
+    .order('id');
+
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data);
+});
+
+// 2. Registrar un préstamo (400 datos faltantes, 404 no existe, 409 sin ejemplares) y descontar 1
+router.post('/prestamos', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Faltan SUPABASE_URL y SUPABASE_SECRET_KEY' });
+
+  const { libro_id, socio_id } = req.body;
+
+  if (!libro_id || !socio_id) {
+    return res.status(400).json({ error: 'Faltan datos obligatorios: libro_id y socio_id' });
+  }
+
+  const { data: libro, error: errorLibro } = await supabase
+    .from('libros')
+    .select('id, ejemplares_disponibles')
+    .eq('id', libro_id)
+    .maybeSingle();
+
+  if (errorLibro) return res.status(500).json({ error: errorLibro.message });
+  if (!libro) return res.status(404).json({ error: 'Libro no encontrado' });
+
+  if (libro.ejemplares_disponibles <= 0) {
+    return res.status(409).json({ error: 'No hay ejemplares disponibles para este libro' });
+  }
+
+  const { data: socio, error: errorSocio } = await supabase
+    .from('socios')
+    .select('id')
+    .eq('id', socio_id)
+    .maybeSingle();
+
+  if (errorSocio) return res.status(500).json({ error: errorSocio.message });
+  if (!socio) return res.status(404).json({ error: 'Socio no encontrado' });
+
+  const { data: prestamo, error: errorPrestamo } = await supabase
+    .from('prestamos')
+    .insert([{ libro_id, socio_id, estado: 'activo' }])
+    .select()
+    .single();
+
+  if (errorPrestamo) return res.status(500).json({ error: errorPrestamo.message });
+
+  const { error: errorStock } = await supabase
+    .from('libros')
+    .update({ ejemplares_disponibles: libro.ejemplares_disponibles - 1 })
+    .eq('id', libro_id);
+
+  if (errorStock) return res.status(500).json({ error: errorStock.message });
+
+  res.status(201).json(prestamo);
+});
+
+// 3. Devolver un préstamo (404 no encontrado, 409 ya devuelto) y sumar 1 ejemplar
+router.put('/prestamos/:id/devolver', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Faltan SUPABASE_URL y SUPABASE_SECRET_KEY' });
+
+  const { id } = req.params;
+
+  const { data: prestamo, error: errorPrestamo } = await supabase
+    .from('prestamos')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (errorPrestamo) return res.status(500).json({ error: errorPrestamo.message });
+  if (!prestamo) return res.status(404).json({ error: 'Préstamo no encontrado' });
+
+  if (prestamo.estado === 'devuelto') {
+    return res.status(409).json({ error: 'Este préstamo ya fue devuelto' });
+  }
+
+  const { data: libro, error: errorLibro } = await supabase
+    .from('libros')
+    .select('id, ejemplares_disponibles')
+    .eq('id', prestamo.libro_id)
+    .maybeSingle();
+
+  if (errorLibro) return res.status(500).json({ error: errorLibro.message });
+  if (!libro) return res.status(404).json({ error: 'Libro asociado no encontrado' });
+
+  const fechaHoy = new Date().toISOString().split('T')[0];
+
+  const { data: actualizado, error: errorUpdate } = await supabase
+    .from('prestamos')
+    .update({ estado: 'devuelto', fecha_devolucion: fechaHoy })
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (errorUpdate) return res.status(500).json({ error: errorUpdate.message });
+
+  const { error: errorStock } = await supabase
+    .from('libros')
+    .update({ ejemplares_disponibles: libro.ejemplares_disponibles + 1 })
+    .eq('id', prestamo.libro_id);
+
+  if (errorStock) return res.status(500).json({ error: errorStock.message });
+
+  res.json(actualizado);
+});
 
 app.use('/api/', router);                                   // Todas las rutas empiezan con /api
 app.use((req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
